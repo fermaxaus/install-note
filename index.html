@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Install note</title>
+<meta name="theme-color" content="#0f7a54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Install Note">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* IDEA: 3 steps. 1 Job + what you install. 2 Tap the numbers / add devices. 3 Copy the note into Tradify.
+   Apartment items (bracket, monitor) = grid of apartment numbers.
+   Common-area items (door station, card reader, camera) = list, each with a level and a place.
+   BUILT FOR A QUICK GLANCE: huge targets, one thumb, few words, strong colour, no small print.
+   COLOUR: white, dark green ink, green = done, red = problem. TYPE: system font, big. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1513);--ink:light-dark(#10201c,#e8efec);--soft:light-dark(#4a5a55,#a9bab4);--line:light-dark(#cdd6d3,#2f3d39);--panel:light-dark(#f2f6f5,#151e1b);--ok:light-dark(#0f7a54,#3ccf91);--okfg:light-dark(#fff,#06231a);--okbg:light-dark(#e1f3ea,#123227);--warn:light-dark(#c62828,#ff6b61);--warnfg:light-dark(#fff,#2b0a08);--warnbg:light-dark(#fdeceb,#3b1917);--btn:light-dark(#10201c,#e8efec);--btnfg:light-dark(#fff,#0e1513)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 170px max(14px,env(safe-area-inset-left,0px))}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="bar"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="sheetwrap"></div>
+
+<style>
+h1{font-size:32px;line-height:1.1;font-weight:800;margin:4px 0 12px;letter-spacing:-.01em}
+.steps{display:flex;gap:6px;margin:0 0 10px}
+.steps i{flex:1;height:10px;border-radius:99px;background:var(--line)}
+.steps i.on{background:var(--ok)}
+.lead{color:var(--soft);margin:0 0 16px;font-size:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+.card h2{font-size:22px;margin:0 0 12px;font-weight:800}
+.card h3{font-size:17px;margin:14px 0 8px;font-weight:800;color:var(--soft)}
+.card h3:first-of-type{margin-top:0}
+label.f{display:grid;gap:6px;font-weight:800;font-size:19px;margin-bottom:14px}
+label.f:last-child{margin-bottom:0}
+label.f small{font-weight:600;color:var(--soft);font-size:16px}
+input[type=text],input:not([type]),textarea{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:60px;font-size:20px}
+textarea{min-height:100px}
+input:focus,textarea:focus,button:focus-visible,summary:focus-visible{outline:4px solid var(--ok);outline-offset:2px}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pick.three{grid-template-columns:repeat(3,1fr);gap:8px}
+.pk{display:grid;justify-items:center;align-content:center;gap:6px;padding:14px 4px;border:3px solid var(--line);background:var(--bg);border-radius:18px;font-weight:800;font-size:19px;line-height:1.15;min-height:118px;position:relative;text-align:center}
+.pk svg{width:46px;height:46px}
+.three .pk{font-size:17px;padding:12px 2px;min-height:112px}
+.three .pk svg{width:40px;height:40px}
+.pk[aria-pressed=true]{border-color:var(--ok);background:var(--okbg)}
+.pk[aria-pressed=true]::after{content:"\2713";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--ok);color:var(--okfg);font-size:17px;line-height:26px;text-align:center}
+.step{display:grid;gap:8px;margin-bottom:16px}
+.step>b{font-size:20px;line-height:1.2}
+.stp{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:8px}
+.stp button{height:68px;border-radius:16px;border:3px solid var(--line);background:var(--bg);font-size:36px;font-weight:700;line-height:1;padding:0}
+.stp .num{height:68px;min-height:68px;text-align:center;font-size:32px;font-weight:800;padding:0 4px}
+.total{font-weight:800;color:var(--ok);margin:0;font-size:20px}
+details.more{margin-top:14px;border-top:2px solid var(--line);padding-top:4px}
+details.more summary{cursor:pointer;font-weight:800;padding:12px 0;min-height:56px;display:flex;align-items:center}
+.q2{font-weight:800;margin:12px 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.sg{display:grid;gap:2px;justify-items:center;align-content:center;min-height:84px;border-radius:16px;border:3px solid var(--line);background:var(--bg);padding:8px 4px}
+.sg b{font-size:20px}
+.sg small{font-size:16px;color:var(--soft);font-weight:700}
+.sg[aria-pressed=true]{border-color:var(--ok);background:var(--okbg)}
+.lvrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.lvrow label{display:grid;gap:2px;font-size:15px;font-weight:800;color:var(--soft)}
+.lvrow input{min-height:56px;padding:6px 8px;font-size:20px;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:2px solid var(--line);padding:12px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:640px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap}
+.bar .why{flex-basis:100%;font-size:17px;color:var(--warn);font-weight:800;margin:0;line-height:1.2}
+.big{flex:1;min-height:72px;border:0;border-radius:18px;background:var(--btn);color:var(--btnfg);font-weight:800;font-size:24px;padding:0 14px}
+.big:disabled{opacity:.35;cursor:default}
+.big.done{background:var(--ok);color:var(--okfg)}
+.back{flex:0 0 108px;min-height:72px;border-radius:18px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:21px;padding:0 6px;white-space:nowrap}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);padding:8px 0;margin:0 0 8px;border-bottom:2px solid var(--line)}
+.prog{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:22px;margin-bottom:6px}
+.meter{height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter span{display:block;height:100%;background:var(--ok);transition:width .2s}
+.lvbar{display:flex;align-items:center;gap:10px;margin-top:10px}
+.lvbar.plain{margin:0 0 6px}
+.lvbar>span{font-weight:800;font-size:18px;flex:0 0 auto}
+.chips,.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px;scroll-snap-type:x proximity;scrollbar-width:none;flex:1}
+.chips::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.tabs{margin-top:10px;flex:none}
+.chip{flex:0 0 auto;min-width:72px;min-height:72px;border-radius:16px;border:3px solid var(--line);background:var(--bg);display:grid;place-items:center;align-content:center;padding:4px 8px;scroll-snap-align:start;line-height:1.05}
+.chip b{font-size:28px}
+.chip small{font-size:15px;color:var(--soft);font-weight:800}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--ink)}
+.chip.full{background:var(--okbg);border-color:var(--ok)}
+.tab{flex:0 0 auto;min-height:64px;border-radius:16px;border:3px solid var(--line);background:var(--bg);display:grid;place-items:center;align-content:center;padding:4px 14px;scroll-snap-align:start;line-height:1.1;white-space:nowrap}
+.tab b{font-size:19px}
+.tab small{font-size:15px;color:var(--soft);font-weight:800}
+.tab[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--ink);background:var(--panel)}
+.tab.full{background:var(--okbg);border-color:var(--ok)}
+.hint{font-size:17px;font-weight:800;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.hint span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hint i{width:24px;height:24px;border-radius:7px;display:inline-block;text-align:center;font-style:normal;font-size:15px;line-height:24px}
+.hint i.g{background:var(--ok);color:var(--okfg)}
+.hint i.o{background:var(--warn);color:var(--warnfg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.t{min-height:92px;border-radius:16px;border:3px solid var(--line);background:var(--panel);display:grid;place-content:center;justify-items:center;gap:2px;padding:6px 2px;-webkit-user-select:none;user-select:none}
+.t b{font-size:30px;font-weight:800;line-height:1}
+.t.sm b{font-size:22px}
+.t i{font-style:normal;font-weight:800;font-size:20px;min-height:24px;line-height:1.2}
+.t.good{background:var(--ok);border-color:var(--ok);color:var(--okfg)}
+.t.issue{background:var(--warn);border-color:var(--warn);color:var(--warnfg)}
+.t.part{border:4px dashed var(--warn);background:var(--warnbg)}
+.rest{width:100%;margin-top:18px;min-height:72px;border-radius:18px;border:3px solid var(--ok);background:var(--bg);color:var(--ok);font-weight:800;font-size:21px;padding:8px 12px;line-height:1.2}
+.addbtn.alt{background:var(--bg);color:var(--ok);border:3px solid var(--ok);min-height:68px;font-size:22px}
+.addbtn{width:100%;margin:0 0 12px;min-height:76px;border-radius:18px;border:0;background:var(--ok);color:var(--okfg);font-weight:800;font-size:24px;padding:8px 12px;line-height:1.2}
+.list{display:grid;gap:10px}
+.drow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;min-height:84px;border-radius:16px;border:3px solid var(--line);background:var(--panel);padding:8px 12px;text-align:left}
+.drow .dm{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;background:var(--bg);border:3px solid var(--line)}
+.drow .dt{display:grid;line-height:1.2}
+.drow .dt b{font-size:22px;overflow-wrap:anywhere}
+.drow .dt small{font-size:17px;font-weight:700;color:var(--soft)}
+.drow.good{border-color:var(--ok);background:var(--okbg)}
+.drow.good .dm{background:var(--ok);border-color:var(--ok);color:var(--okfg)}
+.drow.issue{border-color:var(--warn);background:var(--warnbg)}
+.drow.issue .dm{background:var(--warn);border-color:var(--warn);color:var(--warnfg)}
+.drow.issue .dt small{color:var(--warn)}
+.empty{color:var(--soft);padding:16px 0;font-size:19px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stat{border-radius:18px;padding:14px 4px;text-align:center;background:var(--panel);border:3px solid var(--line)}
+.stat b{display:block;font-size:44px;line-height:1;font-weight:800}
+.stat span{font-size:17px;font-weight:800;line-height:1.15;display:block;margin-top:4px}
+.stat.g{background:var(--okbg);border-color:var(--ok)}
+.stat.o{background:var(--warnbg);border-color:var(--warn)}
+.alert{background:var(--warnbg);border:3px solid var(--warn);border-radius:18px;padding:14px;margin-bottom:16px;font-weight:800;font-size:21px}
+.alert button{display:block;width:100%;margin-top:12px;min-height:64px;border-radius:14px;border:0;background:var(--warn);color:var(--warnfg);font-weight:800;font-size:20px;padding:0 12px}
+.plist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.plist li{background:var(--bg);border:1px solid var(--line);border-left:8px solid var(--warn);border-radius:10px;padding:10px 12px;font-weight:800;font-size:19px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.after{background:var(--okbg);border:3px solid var(--ok);border-radius:18px;padding:14px;margin-bottom:16px;font-weight:800;font-size:24px;line-height:1.25}
+.link{background:none;border:0;color:var(--soft);text-decoration:underline;font-weight:800;min-height:64px;padding:0 10px;font-size:19px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:9;background:var(--btn);color:var(--btnfg);border-radius:16px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:12px;font-weight:800;max-width:calc(100vw - 24px);width:max-content}
+#toast.show{display:flex}
+#toast button{min-height:56px;border-radius:12px;border:3px solid currentColor;background:transparent;color:inherit;font-weight:800;padding:0 16px;font-size:20px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:24px 24px 0 0;max-height:92vh;max-height:92dvh;overflow:auto;padding:14px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));max-width:640px;margin:0 auto;box-shadow:0 -6px 30px rgba(0,0,0,.35)}
+.sh-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.sh-head b{font-size:32px;font-weight:800;display:flex;align-items:center;gap:10px;line-height:1.1}
+.sh-head b svg{width:36px;height:36px;flex:0 0 auto}
+.x{flex:0 0 64px;height:64px;border-radius:16px;border:3px solid var(--line);background:var(--bg);font-size:34px;line-height:1;padding:0}
+.sh-item{border-top:3px solid var(--line);padding:14px 0}
+.sh-name{display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px;margin-bottom:10px}
+.sh-name svg{width:38px;height:38px;flex:0 0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.yn{min-height:80px;border-radius:18px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:26px;padding:0 4px}
+.yn.yes{border-color:var(--ok)}
+.yn.no{border-color:var(--warn)}
+.yn.yes[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--okfg)}
+.yn.no[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:var(--warnfg)}
+.yn.warnbtn{background:var(--warn);color:var(--warnfg);border-color:var(--warn)}
+.why p{margin:14px 0 8px;font-weight:800;font-size:21px}
+.reasons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rs{display:grid;justify-items:center;align-content:center;gap:2px;min-height:84px;border-radius:18px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:20px;padding:8px 4px}
+.rs span{font-size:32px;line-height:1.1}
+.rs[aria-pressed=true]{border-color:var(--warn);background:var(--warnbg)}
+.othertxt{margin-top:10px;border-color:var(--warn)!important}
+.rline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;background:var(--warnbg);border:3px solid var(--warn);border-radius:16px;padding:6px 6px 6px 14px;font-weight:800;font-size:22px}
+.rline button,.sline button{flex:0 0 auto;min-height:56px;border-radius:12px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:19px;padding:0 14px}
+.sline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:6px 6px 6px 14px;font-weight:800;font-size:22px;line-height:1.15}
+.sline span{overflow-wrap:anywhere}
+.sline.ok{background:var(--okbg);border-color:var(--ok)}
+.sline.bad{background:var(--warnbg);border-color:var(--warn)}
+.sline small{font-size:15px;color:var(--soft);display:block;font-weight:800}
+.dsec{margin:0 0 14px}
+.dsec>p{margin:0 0 8px;font-weight:800;font-size:22px}
+.lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lvb{min-height:60px;border-radius:14px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:22px;padding:0}
+.locgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lvb.other{grid-column:span 2;font-size:19px}
+.pickit{display:grid;justify-items:center;align-content:center;gap:6px;min-height:112px;border-radius:18px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:22px;padding:8px}
+.pickit svg{width:44px;height:44px}
+.pickit.both{width:100%;margin-top:10px;min-height:72px;grid-auto-flow:column;justify-content:center;gap:10px}
+.lcb{min-height:72px;border-radius:16px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:18px;line-height:1.1;padding:4px;overflow-wrap:anywhere}
+.lvb[aria-pressed=true],.lcb[aria-pressed=true]{border-color:var(--ok);background:var(--ok);color:var(--okfg)}
+.nextbtn{width:100%;margin-top:10px;min-height:64px;border-radius:16px;border:0;background:var(--btn);color:var(--btnfg);font-weight:800;font-size:22px}
+.sh-foot{position:sticky;bottom:0;background:var(--bg);display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:3px solid var(--line)}
+.ghost{min-height:72px;border-radius:18px;border:3px solid var(--line);background:var(--bg);font-weight:800;font-size:22px;padding:0 10px}
+.ghost.sure{background:var(--warn);color:var(--warnfg);border-color:var(--warn);font-size:19px}
+.sheet p.q{font-size:28px;font-weight:800;margin:6px 0 8px;line-height:1.15}
+.sheet p.s{color:var(--soft);margin:0 0 16px;font-size:19px}
+.sheet .conf{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+@media (max-height:520px){.top{position:static}.big,.back,.ghost{min-height:56px}.bar{padding-top:8px;padding-bottom:8px}.app{padding-bottom:110px}#toast{bottom:84px}}
+@media (max-height:640px){.sheet{max-height:96vh;max-height:96dvh}.sh-head b{font-size:26px}.x{flex-basis:56px;height:56px}.sh-name{font-size:22px;margin-bottom:8px}.yn{min-height:68px;font-size:24px}.rs{min-height:68px;font-size:19px}.rs span{font-size:26px}.why p{margin:10px 0 6px;font-size:19px}.reasons{gap:8px}.sh-item{padding:10px 0}.sh-foot{padding-top:8px}.lvb{min-height:54px}.lcb{min-height:62px}.dsec>p{font-size:18px;margin-bottom:6px}.dsec{margin-bottom:10px}.sline{min-height:0;padding:4px 4px 4px 12px;font-size:20px;margin-bottom:8px}.rline button,.sline button{min-height:48px}}
+@media (max-width:340px){body{font-size:19px}h1{font-size:28px}.stp{grid-template-columns:64px minmax(0,1fr) 64px}.back{flex-basis:96px;font-size:20px}.big{font-size:22px}.chip{min-width:66px}.lcb{font-size:17px}}
+</style>
+
+<script>
+(()=>{
+const ITEMS=[{id:'br',name:'Bracket',plural:'Brackets'},{id:'mo',name:'Monitor',plural:'Monitors'}];   /* per apartment */
+const DEV=[{id:'ds',name:'Door station',plural:'Door stations'},{id:'cr',name:'Card reader',plural:'Card readers'},{id:'cc',name:'Camera',plural:'Cameras'}]; /* per level + place */
+const ALL=ITEMS.concat(DEV);
+const REASONS=[{v:'No cable',e:'\u{1F50C}'},{v:'Not ready',e:'\u{1F6A7}'},{v:'Not painted',e:'\u{1F3A8}'},{v:'Other',e:'✏️'}];
+const PLACES=['Front door','Back door','Side entrance','Garage','Lift','Lobby','Stairs','General','Other'];
+const SV='viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const ICON={
+ br:'<svg '+SV+'><path d="M9 5v38"/><path d="M9 15h27"/><path d="M9 35l20-20"/><path d="M37 9v12"/></svg>',
+ mo:'<svg '+SV+'><rect x="4" y="8" width="40" height="26" rx="3"/><path d="M17 42h14M24 34v8"/></svg>',
+ ds:'<svg '+SV+'><rect x="13" y="4" width="22" height="40" rx="4"/><circle cx="24" cy="15" r="3"/><circle cx="24" cy="33" r="3.5"/></svg>',
+ cr:'<svg '+SV+'><rect x="12" y="5" width="24" height="38" rx="5"/><path d="M18 21a8 8 0 0 1 12 0"/><path d="M14.5 16a13 13 0 0 1 19 0"/><circle cx="24" cy="30" r="2"/></svg>',
+ cc:'<svg '+SV+'><path d="M6 30h36"/><path d="M10 30a14 14 0 0 1 28 0"/><circle cx="24" cy="25" r="4"/><path d="M24 30v11"/></svg>'
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='install_note_v2';
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let seq=0,dseq=0;
+const newLevel=(lvl,from,to)=>({id:'L'+(++seq),lvl:String(lvl),from:String(from),to:String(to)});
+let S,pending={},sheet=null,toastT=0,undoSnap=null,copied=false,manual='',moreOpen=false,awake=false;
+
+function fresh(tech){return{step:1,job:'',tower:'',tech:tech||'',items:{br:true,mo:true,ds:false,cr:false,cc:false},ls:1,le:1,ap:10,num:'level',ss:1,levels:[newLevel(1,1,10)],marks:{br:{},mo:{}},others:{br:{},mo:{}},devs:[],lastLvl:'',grp:'',notes:'',cur:null}}
+function load(){try{const o=JSON.parse(store.get(KEY)||'null');
+  if(o&&Array.isArray(o.levels)&&o.levels.length&&o.marks){seq=o.seq||o.levels.length;dseq=o.dseq||0;
+    const f=fresh();const s=Object.assign(f,o,{marks:{br:o.marks.br||{},mo:o.marks.mo||{}},others:{br:(o.others||{}).br||{},mo:(o.others||{}).mo||{}},items:Object.assign({br:true,mo:true,ds:false,cr:false,cc:false},o.items||{}),devs:Array.isArray(o.devs)?o.devs:[]});
+    if(o.ls===undefined){const nums=s.levels.map(L=>parseInt(L.lvl,10)).filter(x=>!isNaN(x));
+      if(nums.length){s.ls=Math.min(...nums);s.le=Math.max(...nums)}s.ap=Math.max(1,unitsOf(s.levels[0]).length);s.num='level';s.ss=1}
+    return s}
+ }catch(e){}return null}
+function save(){store.set(KEY,JSON.stringify(Object.assign({},S,{seq,dseq})));store.set('in_tech',S.tech)}
+
+/* ---------- what is being installed ---------- */
+const shown=()=>ITEMS.filter(i=>S.items[i.id]);          /* apartment items chosen */
+const devTypes=()=>DEV.filter(d=>S.items[d.id]);         /* device types chosen */
+const aptOn=()=>shown().length>0;
+const devsOf=t=>S.devs.filter(d=>d.t===t);
+const dq=d=>Math.max(1,parseInt(d.q,10)||1);
+const sumQ=l=>l.reduce((a,d)=>a+dq(d),0);
+const locName=d=>d.loc==='Other'?(d.other||'').trim():d.loc;
+function devState(d){if(!d.lvl||!locName(d)||!d.st)return'none';return d.st==='Installed'?'good':'issue'}
+const devDone=d=>!!(d.lvl&&locName(d)&&d.st);
+
+function unitsOf(L){let a=parseInt(L.from,10),b=parseInt(L.to,10);if(isNaN(a)||isNaN(b))return[];
+  if(a>b)[a,b]=[b,a];if(b-a>199)b=a+199;const r=[];for(let i=a;i<=b;i++)r.push(i);return r}
+const lvName=L=>L.lvl.trim()||'?';
+const key=(L,n)=>L.id+':'+n;
+const aptNo=(L,n)=>S.num==='seq'?String(n):L.lvl.trim()+String(n).padStart(2,'0');
+function aptState(L,n){const v=shown().map(i=>S.marks[i.id][key(L,n)]);
+  if(v.every(x=>x==='Installed'))return'good';
+  if(v.every(x=>!x))return'none';
+  if(v.some(x=>x&&x!=='Installed'))return'issue';
+  return'part'}
+function aptTotals(){let tot=0,good=0,issue=0,part=0,none=0;
+  if(!aptOn())return{tot,good,issue,part,none};
+  S.levels.forEach(L=>unitsOf(L).forEach(n=>{tot++;const s=aptState(L,n);if(s==='good')good++;else if(s==='issue')issue++;else if(s==='part')part++;else none++}));
+  return{tot,good,issue,part,none}}
+function totals(){const a=aptTotals();let dt=0,dg=0,di=0,dn=0;
+  devTypes().forEach(x=>devsOf(x.id).forEach(d=>{const q=dq(d);dt+=q;const s=devState(d);if(s==='good')dg+=q;else if(s==='issue')di+=q;else dn+=q}));
+  return{tot:a.tot+dt,good:a.good+dg,issue:a.issue+di,open:a.none+a.part+dn,aptNone:a.none,devOpen:dn,a}}
+function curLevel(){let L=S.levels.find(x=>x.id===S.cur);if(!L){L=S.levels[0];S.cur=L.id}return L}
+function groups(){const g=[];if(aptOn()){const a=aptTotals();g.push({id:'apt',name:'Apartments',done:a.good,tot:a.tot})}
+  devTypes().forEach(x=>{const l=devsOf(x.id);g.push({id:x.id,name:x.plural,done:sumQ(l.filter(d=>devState(d)==='good')),tot:sumQ(l)})});return g}
+function curGroup(){const g=groups();if(!g.length)return null;if(!g.some(x=>x.id===S.grp))S.grp=g[0].id;return g.find(x=>x.id===S.grp)}
+
+/* levels come from: first level, last level, apartments per level, numbering */
+function rebuild(){
+  const old=S.levels,out=[];
+  for(let l=S.ls;l<=S.le;l++){
+    const idx=l-S.ls,ex=old.find(x=>x.lvl.trim()===String(l));
+    const from=S.num==='seq'?S.ss+idx*S.ap:1,to=from+S.ap-1;
+    out.push(ex?Object.assign(ex,{from:String(from),to:String(to)}):newLevel(l,from,to));
+  }
+  S.levels=out;if(!out.some(x=>x.id===S.cur))S.cur=out[0].id}
+function setNum(k,v){v=parseInt(v,10);if(isNaN(v))v=S[k];
+  const lim={ls:[1,99],le:[1,99],ap:[1,60],ss:[1,9999]}[k];v=Math.max(lim[0],Math.min(lim[1],v));S[k]=v;
+  if(k==='ls'&&S.le<S.ls)S.le=S.ls;if(k==='le'&&S.ls>S.le)S.ls=S.le;
+  if(S.le-S.ls>59){if(k==='le')S.ls=S.le-59;else S.le=S.ls+59}
+  rebuild();render()}
+const totalApts=()=>S.levels.reduce((a,L)=>a+unitsOf(L).length,0);
+const sumText=()=>(S.levels.length>1?'Levels '+lvName(S.levels[0])+' to '+lvName(S.levels[S.levels.length-1]):'Level '+lvName(S.levels[0])+' only')+' · '+totalApts()+' apartments';
+function canNext(){if(S.step===1){if(!S.job.trim())return'Write the job name or number.';if(!S.tech.trim())return'Write your name or initials.';if(!aptOn()&&!devTypes().length)return'Choose what you install.';if(aptOn()&&!totalApts())return'Add apartment numbers.'}return''}
+function lvOptions(){const a=['B2','B1','G'];for(let i=1;i<=12;i++)a.push(String(i));return a}
+
+function compress(list,f){const out=[];let i=0;
+  while(i<list.length){let j=i;while(j+1<list.length&&list[j+1]===list[j]+1)j++;
+    out.push(j-i>=2?f(list[i])+'-'+f(list[j]):j>i?f(list[i])+', '+f(list[j]):f(list[i]));i=j+1}
+  return out.join(', ')}
+function stampNow(){const d=new Date();
+  return d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}
+function itemText(i,L,n){const k=key(L,n),m=S.marks[i.id][k];
+  return i.name+': '+(m==='Installed'?'installed':m==='Other'?'Other - '+((S.others[i.id][k]||'').trim()||'no note'):m?m:'not done')}
+function devStatText(d){return d.st==='Installed'?'installed':d.st==='Other'?'PROBLEM - Other - '+((d.oth||'').trim()||'no note'):d.st?'PROBLEM - '+d.st:'not finished'}
+function devLine(d){return 'Level '+(d.lvl||'?')+' - '+(locName(d)||'(no place)')+(dq(d)>1?' x'+dq(d):'')+' - '+devStatText(d)}
+function buildText(stamp){
+  const A=aptOn(),its=shown(),dts=devTypes();
+  const live=A?S.levels.filter(L=>unitsOf(L).length):[];
+  if(!live.length&&!dts.length)return'';
+  const job=S.job.trim(),tower=S.tower.trim(),tech=S.tech.trim(),t=aptTotals();
+  const T=['INSTALL NOTE'+(job?' - '+job:'')+(tower?' - '+tower:''),
+    'Installing: '+its.concat(dts).map(i=>i.plural).join(' + ')];
+  if(live.length)T.push('Levels: '+(live.length>1?lvName(live[0])+' to '+lvName(live[live.length-1]):lvName(live[0])));
+  T.push('By '+(tech||'(no name)')+' - '+(stamp||stampNow()),'');
+  if(live.length){
+    T.push('SUMMARY: '+t.good+' of '+t.tot+' apartments complete'+(t.issue?' - '+t.issue+' with problems':'')+(t.part?' - '+t.part+' part done':'')+(t.none?' - '+t.none+' not checked':''));
+    T.push(its.map(i=>{let c=0;live.forEach(L=>unitsOf(L).forEach(n=>{if(S.marks[i.id][key(L,n)]==='Installed')c++}));return i.plural+' '+c+'/'+t.tot+' installed'}).join(' - '));}
+  if(dts.length)T.push((live.length?'':'SUMMARY: ')+dts.map(x=>{const l=devsOf(x.id);return x.plural+' '+sumQ(l.filter(d=>devState(d)==='good'))+'/'+sumQ(l)+' installed'}).join(' - '));
+  live.forEach(L=>{const f=n=>aptNo(L,n),u=unitsOf(L);
+    T.push('');T.push('LEVEL '+lvName(L).toUpperCase()+' ('+compress(u,f)+')');
+    const good=[],none=[],other=[];
+    u.forEach(n=>{const s=aptState(L,n);(s==='good'?good:s==='none'?none:other).push(n)});
+    if(good.length)T.push('DONE ('+good.length+'): '+compress(good,f));
+    other.forEach(n=>T.push((aptState(L,n)==='issue'?'PROBLEM ':'PART DONE ')+f(n)+' - '+its.map(i=>itemText(i,L,n)).join(' - ')));
+    if(none.length)T.push('NOT CHECKED ('+none.length+'): '+compress(none,f));});
+  dts.forEach(x=>{const l=devsOf(x.id);T.push('');
+    T.push(x.plural.toUpperCase()+' ('+sumQ(l.filter(d=>devState(d)==='good'))+' of '+sumQ(l)+' installed)');
+    if(!l.length)T.push('None added');else l.forEach(d=>T.push(devLine(d)))});
+  const nt=S.notes.trim();if(nt){T.push('');T.push('NOTES');T.push(nt)}
+  return T.join('\n')}
+
+/* ---------- views ---------- */
+function stepsHTML(){return'<div class="steps" aria-label="Step '+S.step+' of 3">'+[1,2,3].map(n=>'<i class="'+(n<=S.step?'on':'')+'"></i>').join('')+'</div>'}
+function nstep(k,label,val){return'<div class="step"><b>'+label+'</b><div class="stp"><button type="button" data-act="adj" data-k="'+k+'" data-d="-1" aria-label="'+label+', less">−</button><input class="num" inputmode="numeric" data-num="'+k+'" value="'+val+'" aria-label="'+label+'"><button type="button" data-act="adj" data-k="'+k+'" data-d="1" aria-label="'+label+', more">+</button></div></div>'}
+const pk=i=>'<button class="pk" type="button" data-act="item" data-i="'+i.id+'" aria-pressed="'+!!S.items[i.id]+'">'+ICON[i.id]+i.name+'</button>';
+
+function aptSetup(){return'<div class="card"><h2>Which levels today?</h2>'+nstep('ls','First level',S.ls)+nstep('le','Last level',S.le)+nstep('ap','Apartments on each level',S.ap)+
+  '<p class="total" id="o-tot">'+esc(sumText())+'</p>'+
+  '<details class="more" id="more"'+(moreOpen?' open':'')+'><summary>More number options</summary>'+
+  '<p class="q2">How are apartments numbered?</p><div class="seg">'+
+  '<button class="sg" type="button" data-act="numode" data-v="level" aria-pressed="'+(S.num==='level')+'"><b>By level</b><small>101, 102, 103…</small></button>'+
+  '<button class="sg" type="button" data-act="numode" data-v="seq" aria-pressed="'+(S.num==='seq')+'"><b>In order</b><small>1, 2, 3…</small></button></div>'+
+  (S.num==='seq'?nstep('ss','First number',S.ss):'')+
+  '<p class="q2">One level is different?</p>'+
+  S.levels.map(L=>'<div class="lvrow" data-id="'+L.id+'"><label>Level<input type="text" maxlength="4" data-k="lvl" value="'+esc(L.lvl)+'"></label><label>First<input inputmode="numeric" data-k="from" value="'+esc(L.from)+'"></label><label>Last<input inputmode="numeric" data-k="to" value="'+esc(L.to)+'"></label></div>').join('')+
+  '</details></div>'}
+
+function viewSetup(){
+  return stepsHTML()+'<h1>1. The job</h1>'+
+  '<div class="card"><label class="f">Job name / no.<input id="job" type="text" value="'+esc(S.job)+'" placeholder="Name or number" autocomplete="off"></label>'+
+  '<label class="f">Name / initials<input id="tech" type="text" value="'+esc(S.tech)+'" placeholder="Example: Josh or JB" autocomplete="name"></label>'+
+  '<label class="f">Building name <small>(only if more than one)</small><input id="tower" type="text" value="'+esc(S.tower)+'" placeholder="Example: Tower A" autocomplete="off"></label></div>'+
+  '<div class="card"><h2>What do you install?</h2><h3>In each apartment</h3><div class="pick">'+ITEMS.map(pk).join('')+'</div><h3>In common areas</h3><div class="pick three">'+DEV.map(pk).join('')+'</div></div>'+
+  (aptOn()?aptSetup():'')}
+
+function tileHTML(L,n){const st=aptState(L,n),lab=aptNo(L,n);
+  const cls=(st==='good'?'good':st==='issue'?'issue':st==='part'?'part':'')+(lab.length>4?' sm':'');
+  const mark=st==='good'?'✓':st==='issue'?'!':st==='part'?'1/2':'';
+  const txt=st==='good'?'done':st==='issue'?'problem':st==='part'?'part done':'not checked';
+  return'<button type="button" class="t '+cls+'" data-act="tile" data-n="'+n+'" aria-label="Apartment '+esc(lab)+', '+txt+'"><b>'+esc(lab)+'</b><i>'+mark+'</i></button>'}
+
+function aptPane(){
+  const L=curLevel(),u=unitsOf(L);
+  const rest=u.filter(n=>aptState(L,n)!=='good'&&shown().some(i=>!S.marks[i.id][key(L,n)])).length;
+  return'<p class="hint"><span><i class="g">✓</i> Tap = Done</span><span><i class="o">!</i> Tap again = Problem</span></p>'+
+  (u.length?'<div class="grid">'+u.map(n=>tileHTML(L,n)).join('')+'</div>':'<p class="empty">No apartments on this level. Go back and fix the numbers.</p>')+
+  (rest?'<button class="rest" type="button" data-act="rest">✓ Mark the rest of level '+esc(lvName(L))+' done</button>':'')}
+function lvChips(cls){const L=curLevel();
+  return'<div class="lvbar'+(cls?' '+cls:'')+'"><span>Level</span><div class="chips" id="chips">'+S.levels.map(X=>{const uu=unitsOf(X),g=uu.filter(n=>aptState(X,n)==='good').length;
+    return'<button type="button" class="chip '+(uu.length&&g===uu.length?'full':'')+'" data-act="level" data-id="'+X.id+'" aria-pressed="'+(X.id===L.id)+'" aria-label="Level '+esc(lvName(X))+', '+g+' of '+uu.length+' done"><b>'+esc(lvName(X))+'</b><small>'+g+'/'+uu.length+'</small></button>'}).join('')+'</div></div>'}
+function devPane(t){
+  const T=DEV.find(x=>x.id===t),l=devsOf(t);
+  return'<button class="addbtn" type="button" data-act="adddev" data-t="'+t+'">+ Add '+T.name.toLowerCase()+'</button>'+
+  '<button class="addbtn alt" type="button" data-act="addmulti" data-t="'+t+'">+ Add multiple</button>'+
+  (l.length?'<div class="list">'+l.map(d=>{const s=devState(d);
+    const mark=s==='good'?'✓':s==='issue'?'!':'?';
+    const sub=!d.lvl?'Pick a level':'Level '+d.lvl+(s==='issue'?' · '+(d.st==='Other'?'Other':d.st):s==='none'?' · not finished':'');
+    return'<button type="button" class="drow '+(s==='none'?'':s)+'" data-act="dev" data-id="'+d.id+'" aria-label="'+esc(T.name+(dq(d)>1?' x'+dq(d):'')+', '+(locName(d)||'no place')+', '+sub)+'"><span class="dm">'+mark+'</span><span class="dt"><b>'+esc(locName(d)||'Pick a place')+(dq(d)>1?' \u00D7'+dq(d):'')+'</b><small>'+esc(sub)+'</small></span></button>'}).join('')+'</div>'
+   :'<p class="empty">No '+T.plural.toLowerCase()+' yet. Press the green button.</p>')}
+
+function viewCheck(){
+  const t=totals(),g=curGroup(),gs=groups(),pct=t.tot?Math.round((t.good/t.tot)*100):0;
+  const single=gs.length===1&&g&&g.id==='apt';
+  return stepsHTML()+
+  '<div class="top"><div class="prog"><span>'+t.good+' of '+t.tot+' done</span><span>'+pct+'%</span></div><div class="meter"><span style="width:'+pct+'%"></span></div>'+
+  (gs.length>1?'<div class="tabs" id="tabs">'+gs.map(x=>'<button type="button" class="tab '+(x.tot&&x.done===x.tot?'full':'')+'" data-act="grp" data-g="'+x.id+'" aria-pressed="'+(x.id===g.id)+'"><b>'+esc(x.name)+'</b><small>'+x.done+'/'+x.tot+'</small></button>').join('')+'</div>':'')+
+  (single&&S.levels.length>1?lvChips():'')+'</div>'+
+  (g&&g.id==='apt'?((!single&&S.levels.length>1?lvChips('plain'):'')+aptPane()):g?devPane(g.id):'<p class="empty">Go back and choose what you install.</p>')}
+
+function viewSend(){
+  const t=totals(),txt=buildText(),its=shown();
+  const probs=[];
+  if(aptOn())S.levels.forEach(L=>unitsOf(L).forEach(n=>{const s=aptState(L,n);if(s==='issue'||s==='part')its.forEach(i=>{const m=S.marks[i.id][key(L,n)];if(m&&m!=='Installed')probs.push(aptNo(L,n)+' – '+i.name+': '+(m==='Other'?'Other – '+((S.others[i.id][key(L,n)]||'').trim()||'no note'):m))})}));
+  devTypes().forEach(x=>devsOf(x.id).forEach(d=>{if(devState(d)==='issue')probs.push('Level '+d.lvl+' '+locName(d)+(dq(d)>1?' x'+dq(d):'')+' – '+x.name+': '+(d.st==='Other'?'Other – '+((d.oth||'').trim()||'no note'):d.st))}));
+  return stepsHTML()+'<h1>3. Send</h1>'+
+  '<div class="stats"><div class="stat g"><b>'+t.good+'</b><span>✓ Done</span></div><div class="stat '+(t.issue?'o':'')+'"><b>'+t.issue+'</b><span>! Problems</span></div><div class="stat"><b>'+t.open+'</b><span>Not finished</span></div></div>'+
+  (t.aptNone+t.devOpen?'<div class="alert">'+(t.aptNone+t.devOpen)+' not finished.<button type="button" data-act="gocheck">Go back and check</button></div>':'')+
+  (copied?'<div class="after">✓ Copied.<br>Now open Tradify and paste it in the job.</div>':'<p class="lead">Press <b>Copy note</b>. Then paste it in Tradify.</p>')+
+  (manual?'<div class="card"><h2>Copy did not work</h2><p class="lead" style="font-size:18px">Press and hold the text. Choose Select all. Then Copy.</p><textarea id="manual" rows="8" readonly>'+esc(manual)+'</textarea></div>':'')+
+  (probs.length?'<div class="card"><h2>Problems</h2><ul class="plist">'+probs.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div>':'')+
+  '<div class="card"><label class="f">Anything else to tell the office? <small>(optional)</small><textarea id="notes" placeholder="Write here">'+esc(S.notes)+'</textarea></label>'+
+  '<details class="more"><summary>See the note</summary><pre>'+esc(txt)+'</pre></details></div>'+
+  '<div style="text-align:center"><button class="link" type="button" data-act="newnote">Start a new note</button></div>'}
+
+function render(){
+  $('app').innerHTML=S.step===1?viewSetup():S.step===2?viewCheck():viewSend();
+  renderBar();save();
+  if(S.step===2){const p=document.querySelector('.tab[aria-pressed=true]');if(p&&p.scrollIntoView)try{p.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}}
+
+function renderBar(){
+  const why=canNext();let h='';
+  if(S.step===1)h='<button class="big" type="button" data-act="next"'+(why?' disabled':'')+'>Next →</button>'+(why?'<p class="why">'+why+'</p>':'');
+  else if(S.step===2)h='<button class="back" type="button" data-act="back">← Back</button><button class="big" type="button" data-act="next">Finish →</button>';
+  else h='<button class="back" type="button" data-act="back">← Back</button><button class="big'+(copied?' done':'')+'" type="button" data-act="copy">'+(copied?'✓ Copied':'Copy note')+'</button>';
+  $('bar').className='bar';$('bar').innerHTML='<div class="in">'+h+'</div>'}
+
+/* ---------- bottom sheet ---------- */
+function openSheet(s){sheet=s;drawSheet()}
+function getDev(){return sheet&&sheet.dev?S.devs.find(d=>d.id===sheet.dev):null}
+function closeSheet(){
+  if(sheet&&sheet.L){const L=sheet.L;shown().forEach(i=>delete pending[i.id+key(L,sheet.n)])}
+  const d=getDev();if(d){delete pending['d'+d.id];if(!d.loc&&!d.st)S.devs=S.devs.filter(x=>x!==d);else if(d.lvl)S.lastLvl=d.lvl}
+  sheet=null;$('sheetwrap').innerHTML='';render()}
+const secDone={qty:d=>dq(d)<2||!!sheet.qtyDone,lvl:d=>!!d.lvl,loc:d=>!!d.loc&&(d.loc!=='Other'||!!(d.other||'').trim()),st:d=>!!d.st&&!pending['d'+d.id]};
+function lvPicker(d){
+  const opts=lvOptions(),custom=!!d.lvl&&!opts.includes(d.lvl);
+  if(sheet.lvOther)return'<div class="dsec"><p>Which level?</p><div class="stp"><button type="button" data-act="lvadj" data-d="-1" aria-label="Level, less">\u2212</button><input class="num" id="lvinput" type="text" maxlength="4" value="'+esc(sheet.draft||'')+'" aria-label="Level"><button type="button" data-act="lvadj" data-d="1" aria-label="Level, more">+</button></div><button class="nextbtn" type="button" data-act="lvok">Use this level</button><button class="ghost" type="button" data-act="lvback" style="width:100%;margin-top:8px;min-height:60px">\u2190 Back to list</button></div>';
+  return'<div class="dsec"><p>Which level?</p><div class="lvgrid">'+opts.map(v=>'<button class="lvb" type="button" data-act="dlvl" data-v="'+v+'" aria-pressed="'+(d.lvl===v)+'">'+v+'</button>').join('')+'<button class="lvb other" type="button" data-act="dlvl" data-v="__other" aria-pressed="'+custom+'">Other</button></div></div>'}
+function devSheet(d){
+  const T=DEV.find(x=>x.id===d.t),order=(dq(d)>1?['qty']:[]).concat(['lvl','loc','st']);
+  const first=order.find(s=>!secDone[s](d)),exp=sheet.open||first||null;
+  const name={qty:'How many',lvl:'Level',loc:'Place',st:'Status'};
+  let h='<div class="sh-head"><b>'+ICON[d.t]+'<span>'+T.name+'</span></b><button class="x" type="button" data-act="close" aria-label="Close">×</button></div>';
+  order.forEach(s=>{
+    if(s===exp){
+      if(s==='qty')h+='<div class="dsec"><p>How many?</p><div class="stp"><button type="button" data-act="qadj" data-d="-1" aria-label="How many, less">\u2212</button><input class="num" id="qtyinput" inputmode="numeric" maxlength="2" value="'+dq(d)+'" aria-label="How many"><button type="button" data-act="qadj" data-d="1" aria-label="How many, more">+</button></div><button class="nextbtn" type="button" data-act="qok">Next \u2192</button></div>';
+      else if(s==='lvl')h+=lvPicker(d);
+      else if(s==='loc')h+='<div class="dsec"><p>Where is it?</p><div class="locgrid">'+PLACES.map(v=>'<button class="lcb" type="button" data-act="dloc" data-v="'+v+'" aria-pressed="'+(d.loc===v)+'">'+v+'</button>').join('')+'</div>'+
+        (d.loc==='Other'?'<input class="othertxt" id="locother" type="text" placeholder="Write the place" value="'+esc(d.other||'')+'" maxlength="40"><button class="nextbtn" type="button" data-act="dlocok">Next →</button>':'')+'</div>';
+      else{const showR=pending['d'+d.id]||(d.st&&d.st!=='Installed');
+        h+='<div class="dsec"><p>Is it installed?</p><div class="two"><button class="yn yes" type="button" data-act="ddone" aria-pressed="'+(d.st==='Installed')+'">✓ Done</button><button class="yn no" type="button" data-act="dprob" aria-pressed="'+!!showR+'">! Problem</button></div>'+
+        (showR?'<div class="why"><p>What is the problem?</p><div class="reasons">'+REASONS.map(r=>'<button class="rs" type="button" data-act="dreason" data-v="'+r.v+'" aria-pressed="'+(d.st===r.v)+'"><span>'+r.e+'</span>'+r.v+'</button>').join('')+'</div></div>':'')+'</div>';}
+    }else if((s==='lvl'||s==='loc')&&secDone.lvl(d)&&secDone.loc(d)&&exp!=='lvl'&&exp!=='loc'){
+      if(s==='lvl')h+='<div class="sline"><span>Level '+esc(d.lvl)+' \u00B7 '+esc(locName(d))+'</span><button type="button" data-act="dchg" data-s="lvl" aria-label="Change level and place">Change</button></div>';
+    }else if(secDone[s](d)){
+      const txt=s==='qty'?'How many: '+dq(d):s==='lvl'?'Level '+d.lvl:s==='loc'?locName(d):(d.st==='Installed'?'✓ Done':'! '+d.st);
+      const cls=s==='st'?(d.st==='Installed'?' ok':' bad'):'';
+      h+='<div class="sline'+cls+'"><span>'+esc(txt)+'</span><button type="button" data-act="dchg" data-s="'+s+'" aria-label="Change '+name[s]+'">Change</button></div>';
+      if(s==='st'&&d.st==='Other')h+='<input class="othertxt" id="stother" type="text" placeholder="Write the problem" value="'+esc(d.oth||'')+'" maxlength="60" style="margin:-2px 0 12px">';
+    }
+  });
+  h+='<div class="sh-foot"><button class="ghost'+(sheet.sure?' sure':'')+'" type="button" data-act="ddel">'+(sheet.sure?'Sure?':'Delete')+'</button><button class="big" type="button" data-act="close">OK</button></div>';
+  return h}
+function aptBody(L,n){
+  const its=shown(),k=key(L,n);
+  if(sheet.pick)return'<p class="q">Which one has the problem?</p><div class="two">'+its.map(i=>'<button class="pickit" type="button" data-act="pickitem" data-i="'+i.id+'">'+ICON[i.id]+'<span>'+i.name+'</span></button>').join('')+'</div><button class="pickit both" type="button" data-act="pickitem" data-i="both">Both</button>';
+  const pend=its.filter(i=>pending[i.id+k]);
+  const reasons=(who,cur)=>'<div class="why"><p>What is the problem?</p><div class="reasons">'+REASONS.map(r=>'<button class="rs" type="button" data-act="reason" data-i="'+who+'" data-v="'+r.v+'" aria-pressed="'+(cur===r.v)+'"><span>'+r.e+'</span>'+r.v+'</button>').join('')+'</div></div>';
+  if(pend.length>1)return'<div class="sh-item"><div class="sh-name">'+pend.map(i=>ICON[i.id]).join('')+'<span>'+pend.map(i=>i.name).join(' + ')+'</span></div>'+reasons('both','')+'</div>';
+  return (pend.length?pend:its).map(i=>{const m=S.marks[i.id][k],pd=!!pending[i.id+k],bad=(m&&m!=='Installed')||pd;
+    const rdef=REASONS.find(r=>r.v===m);
+    return'<div class="sh-item"><div class="sh-name">'+ICON[i.id]+'<span>'+i.name+'</span></div>'+
+    '<div class="two"><button class="yn yes" type="button" data-act="done" data-i="'+i.id+'" aria-pressed="'+(m==='Installed'&&!pd)+'">\u2713 Done</button>'+
+    '<button class="yn no" type="button" data-act="prob" data-i="'+i.id+'" aria-pressed="'+bad+'">! Problem</button></div>'+
+    (pd?reasons(i.id,m):'')+
+    (!pd&&rdef?'<div class="rline"><span>'+rdef.e+' '+rdef.v+'</span><button type="button" data-act="chg" data-i="'+i.id+'">Change</button></div>'+(m==='Other'?'<input class="othertxt" type="text" data-i="'+i.id+'" placeholder="Write the problem" value="'+esc(S.others[i.id][k]||'')+'">':''):'')+'</div>'}).join('')}
+function drawSheet(){
+  if(!sheet){$('sheetwrap').innerHTML='';return}
+  let h;
+  if(sheet.confirm){
+    h='<div class="conf"><p class="q">Start a new note?</p><p class="s">All ticks and devices are cleared. Job and your name stay.</p><div class="two"><button class="yn" type="button" data-act="close">No</button><button class="yn warnbtn" type="button" data-act="newyes">Yes, new note</button></div></div>';
+  }else if(sheet.dev){
+    const d=getDev();if(!d){sheet=null;$('sheetwrap').innerHTML='';return}h=devSheet(d);
+  }else{
+    const L=sheet.L,n=sheet.n;
+    h='<div class="sh-head"><b>Apartment '+esc(aptNo(L,n))+'</b><button class="x" type="button" data-act="close" aria-label="Close">×</button></div>'+
+    aptBody(L,n)+
+    '<div class="sh-foot"><button class="ghost" type="button" data-act="clearapt">Clear</button><button class="big" type="button" data-act="close">OK</button></div>';
+  }
+  $('sheetwrap').innerHTML='<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true">'+h+'</div>';
+}
+
+/* ---------- toast / undo ---------- */
+function snap(){return JSON.stringify({m:S.marks,o:S.others})}
+function toast(msg){clearTimeout(toastT);const t=$('toast');t.innerHTML='<span>'+esc(msg)+'</span><button type="button" data-act="undo">Undo</button>';t.className='show';toastT=setTimeout(()=>{t.className='';undoSnap=null},8000)}
+function clearToast(){clearTimeout(toastT);$('toast').className='';undoSnap=null}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+function keepAwake(){if(awake)return;awake=true;try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
+
+/* ---------- events ---------- */
+function setMark(i,k,v){if(v)S.marks[i][k]=v;else delete S.marks[i][k]}
+function finishDev(){const d=getDev();if(d&&devDone(d))closeSheet();else{sheet.open=null;drawSheet()}}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;keepAwake();
+  if(a==='item'){const id=b.dataset.i;const on=Object.values(S.items).filter(Boolean).length;if(S.items[id]&&on<2)return;S.items[id]=!S.items[id];render();return}
+  if(a==='adj'){setNum(b.dataset.k,S[b.dataset.k]+parseInt(b.dataset.d,10));return}
+  if(a==='numode'){S.num=b.dataset.v;rebuild();render();return}
+  if(a==='next'){if(S.step===1&&canNext())return;S.step=Math.min(3,S.step+1);copied=false;manual='';clearToast();render();window.scrollTo(0,0);return}
+  if(a==='back'){S.step=Math.max(1,S.step-1);copied=false;manual='';clearToast();render();window.scrollTo(0,0);return}
+  if(a==='level'){S.cur=b.dataset.id;render();return}
+  if(a==='grp'){S.grp=b.dataset.g;render();return}
+  if(a==='adddev'){dseq++;const d={id:'D'+dseq,t:b.dataset.t,lvl:S.lastLvl||'',loc:'',other:'',st:'',oth:''};S.devs.push(d);save();openSheet({dev:d.id,open:null});return}
+  if(a==='addmulti'){dseq++;const d={id:'D'+dseq,t:b.dataset.t,q:2,lvl:S.lastLvl||'',loc:'',other:'',st:'',oth:''};S.devs.push(d);save();openSheet({dev:d.id,open:null,qtyDone:false});return}
+  if(a==='dev'){openSheet({dev:b.dataset.id,open:null,qtyDone:true});return}
+  if(a==='tile'){const L=curLevel(),n=+b.dataset.n;buzz();
+    const st=aptState(L,n),its=shown();
+    if(st==='none'){its.forEach(i=>setMark(i.id,key(L,n),'Installed'));render()}
+    else if(st==='good'){if(its.length===1){pending[its[0].id+key(L,n)]=true;openSheet({L,n})}else openSheet({L,n,pick:true})}
+    else openSheet({L,n});return}
+  if(a==='rest'){const L=curLevel();undoSnap=snap();
+    unitsOf(L).forEach(n=>shown().forEach(i=>{if(!S.marks[i.id][key(L,n)])S.marks[i.id][key(L,n)]='Installed'}));
+    render();toast('Level '+lvName(L)+' done.');return}
+  if(a==='undo'){if(undoSnap){const o=JSON.parse(undoSnap);S.marks=o.m;S.others=o.o;undoSnap=null}$('toast').className='';render();return}
+  if(a==='close'){closeSheet();return}
+  if(sheet&&sheet.dev){const d=getDev();if(d){
+    if(a==='dlvl'&&b.dataset.v==='__other'){const o=lvOptions();sheet.lvOther=true;sheet.open='lvl';sheet.draft=(d.lvl&&!o.includes(d.lvl))?d.lvl:'13';drawSheet();return}
+    if(a==='lvadj'){const n=parseInt(sheet.draft,10);sheet.draft=String(Math.max(1,Math.min(99,(isNaN(n)?12:n)+parseInt(b.dataset.d,10))));drawSheet();return}
+    if(a==='lvok'){const v=(sheet.draft||'').trim().toUpperCase();if(!v)return;d.lvl=v;S.lastLvl=v;sheet.lvOther=false;sheet.open=sheet.chain?'loc':null;save();buzz();drawSheet();return}
+    if(a==='lvback'){sheet.lvOther=false;drawSheet();return}
+    if(a==='dlvl'){d.lvl=b.dataset.v;S.lastLvl=d.lvl;sheet.lvOther=false;sheet.open=sheet.chain?'loc':null;sheet.sure=false;save();buzz();drawSheet();return}
+    if(a==='dloc'){d.loc=b.dataset.v;if(d.loc!=='Other')d.other='';sheet.open=d.loc==='Other'?'loc':null;if(d.loc!=='Other')sheet.chain=false;save();buzz();drawSheet();
+      if(d.loc==='Other'){const t=$('locother');if(t)t.focus()}return}
+    if(a==='qadj'){d.q=Math.max(2,Math.min(99,dq(d)+parseInt(b.dataset.d,10)));save();drawSheet();return}
+    if(a==='qok'){const inp=$('qtyinput');const v=parseInt(inp&&inp.value,10);d.q=Math.max(2,Math.min(99,isNaN(v)?dq(d):v));sheet.qtyDone=true;sheet.open=null;save();buzz();drawSheet();return}
+    if(a==='dlocok'){sheet.open=null;sheet.chain=false;drawSheet();return}
+    if(a==='ddone'){d.st='Installed';d.oth='';delete pending['d'+d.id];sheet.open=null;save();buzz();finishDev();return}
+    if(a==='dprob'){if(d.st==='Installed')d.st='';pending['d'+d.id]=true;sheet.open='st';drawSheet();return}
+    if(a==='dreason'){d.st=b.dataset.v;delete pending['d'+d.id];sheet.open=null;save();buzz();
+      if(d.st==='Other'){drawSheet();const t=$('stother');if(t)t.focus()}else finishDev();return}
+    if(a==='dchg'){const s=b.dataset.s;sheet.open=s;sheet.chain=(s==='lvl');sheet.sure=false;if(s==='lvl'){const o=lvOptions();sheet.lvOther=!!d.lvl&&!o.includes(d.lvl);sheet.draft=sheet.lvOther?d.lvl:'13'}if(s==='st')pending['d'+d.id]=false;drawSheet();return}
+    if(a==='ddel'){if(!sheet.sure){sheet.sure=true;drawSheet();return}
+      S.devs=S.devs.filter(x=>x!==d);delete pending['d'+d.id];sheet=null;$('sheetwrap').innerHTML='';render();return}
+  }}
+  if(sheet&&sheet.L){const L=sheet.L,n=sheet.n,i=b.dataset.i,k=key(L,n);
+    if(a==='done'){delete pending[i+k];setMark(i,k,'Installed');save();drawSheet();return}
+    if(a==='prob'){const m=S.marks[i][k];if(m==='Installed')setMark(i,k,null);if(!S.marks[i][k])pending[i+k]=true;save();drawSheet();return}
+    if(a==='chg'){pending[i+k]=true;drawSheet();return}
+    if(a==='pickitem'){const its=shown();(i==='both'?its:its.filter(x=>x.id===i)).forEach(x=>{pending[x.id+k]=true});sheet.pick=false;drawSheet();return}
+    if(a==='reason'){const tg=shown().filter(x=>pending[x.id+k]).map(x=>x.id);(tg.length?tg:[i]).forEach(id=>{delete pending[id+k];setMark(id,k,b.dataset.v)});save();buzz();
+      if(b.dataset.v==='Other'){drawSheet();const t=$('sheetwrap').querySelector('.othertxt');if(t)t.focus()}else closeSheet();return}
+    if(a==='clearapt'){shown().forEach(x=>{setMark(x.id,k,null);delete S.others[x.id][k];delete pending[x.id+k]});save();drawSheet();return}
+  }
+  if(a==='gocheck'){let hit=null;
+    if(aptOn())S.levels.forEach(L=>{if(!hit&&unitsOf(L).some(n=>aptState(L,n)==='none'))hit=L});
+    if(hit){S.cur=hit.id;S.grp='apt'}
+    else{const x=devTypes().find(x=>devsOf(x.id).some(d=>devState(d)==='none'));if(x)S.grp=x.id}
+    S.step=2;render();window.scrollTo(0,0);return}
+  if(a==='newnote'){openSheet({confirm:true});return}
+  if(a==='newyes'){const k={job:S.job,tower:S.tower,tech:S.tech,items:S.items,ls:S.ls,le:S.le,ap:S.ap,num:S.num,ss:S.ss,lastLvl:S.lastLvl};
+    S=Object.assign(fresh(S.tech),k);S.levels=[];rebuild();pending={};sheet=null;$('sheetwrap').innerHTML='';copied=false;manual='';render();window.scrollTo(0,0);return}
+  if(a==='copy'){const t=buildText(stampNow());if(!t)return;let ok=false;
+    try{await navigator.clipboard.writeText(t);ok=true}catch(err){
+      try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e2){}}
+    copied=ok;manual=ok?'':t;render();
+    if(!ok){const m=$('manual');if(m){m.focus();m.select()}}
+    else window.scrollTo({top:0,behavior:'smooth'});return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='job'||t.id==='tech'||t.id==='tower'){S[t.id]=t.value;renderBar();save();return}
+  if(t.id==='notes'){S.notes=t.value;save();return}
+  if(t.id==='qtyinput'){const v=parseInt(t.value,10);const d=getDev();if(d&&!isNaN(v)){d.q=Math.max(1,Math.min(99,v));save()}return}
+  if(t.id==='lvinput'){if(sheet)sheet.draft=t.value;return}
+  if(t.id==='locother'){const d=getDev();if(d){d.other=t.value;save()}return}
+  if(t.id==='stother'){const d=getDev();if(d){d.oth=t.value;save()}return}
+  if(t.classList.contains('othertxt')){const L=sheet&&sheet.L;if(L){S.others[t.dataset.i][key(L,sheet.n)]=t.value;save()}return}
+  const row=t.closest('.lvrow');
+  if(row){const L=S.levels.find(x=>x.id===row.dataset.id);if(!L)return;L[t.dataset.k]=t.value;
+    const o=$('o-tot');if(o)o.textContent=sumText();renderBar();save()}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.num)setNum(t.dataset.num,t.value)});
+document.addEventListener('toggle',e=>{if(e.target.id==='more')moreOpen=e.target.open},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet();if(e.key==='Enter'&&(e.target.id==='lvinput'||e.target.id==='qtyinput')){e.preventDefault();const b=document.querySelector(e.target.id==='lvinput'?'[data-act=lvok]':'[data-act=qok]');if(b)b.click()}});
+
+S=load()||fresh(store.get('in_tech'));
+if(!S.tech)S.tech=store.get('in_tech');
+render();
+})();
+</script>
+<script>
+/* works offline once opened: the page and icons are kept on the phone; updates arrive next time it is opened online */
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
