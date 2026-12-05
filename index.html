@@ -564,9 +564,54 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 document.addEventListener('toggle',e=>{if(e.target.id==='more')moreOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet();if(e.key==='Enter'&&(e.target.id==='lvinput'||e.target.id==='qtyinput')){e.preventDefault();const b=document.querySelector(e.target.id==='lvinput'?'[data-act=lvok]':'[data-act=qok]');if(b)b.click()}});
 
+
+/* ---------- job link: #j=... carries the job set up by the office; nothing is stored on a server ---------- */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function pipe(u8,Ctor,fmt){const st=new Ctor(fmt),w=st.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(st.readable).arrayBuffer())}
+async function decodeJob(code){
+  if(code.slice(0,2)==='p.')return JSON.parse(new TextDecoder().decode(unb64u(code.slice(2))));
+  if(code.slice(0,2)==='z.'&&window.DecompressionStream)return JSON.parse(new TextDecoder().decode(await pipe(unb64u(code.slice(2)),DecompressionStream,'deflate-raw')));
+  throw new Error('unsupported')}
+const jobKey=j=>'stash:'+String(j||'').trim().toLowerCase();
+function jobToState(o,tech){
+  seq=0;dseq=0;const n=fresh(tech);
+  n.job=String(o.j||'').slice(0,80);n.tower=String(o.b||'').slice(0,80);
+  n.items={br:false,mo:false,ds:false,cr:false,cc:false};(o.it||[]).forEach(id=>{if(id in n.items)n.items[id]=true});
+  const num=(v,d,lo,hi)=>{v=parseInt(v,10);return isNaN(v)?d:Math.max(lo,Math.min(hi,v))};
+  n.ls=num(o.ls,1,1,99);n.le=num(o.le,n.ls,n.ls,99);n.ap=num(o.ap,10,1,60);n.num=o.n==='seq'?'seq':'level';n.ss=num(o.ss,1,1,9999);
+  n.levels=[];
+  if(Array.isArray(o.lv)&&o.lv.length)o.lv.slice(0,60).forEach(r=>n.levels.push(newLevel(String(r[0]).slice(0,4),num(r[1],1,0,9999),num(r[2],1,0,9999))));
+  else{S=n;rebuild()}
+  n.cur=n.levels[0].id;
+  (o.dv||[]).slice(0,200).forEach(r=>{const t=r[0];if(!DEV.some(x=>x.id===t))return;dseq++;
+    const p=String(r[2]||''),std=PLACES.indexOf(p)>=0&&p!=='Other';
+    const d={id:'D'+dseq,t,lvl:String(r[1]||'').slice(0,4),loc:std?p:(p?'Other':''),other:std?'':p.slice(0,40),st:'',oth:''};
+    const q=parseInt(r[3],10);if(q>1)d.q=Math.min(99,q);n.devs.push(d)});
+  return n}
+async function applyJobLink(){
+  const m=/^#j=([A-Za-z0-9_.-]+)/.exec(location.hash);if(!m)return;
+  const code=m[1];let o;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{o=await decodeJob(code)}catch(e){$('app').insertAdjacentHTML('afterbegin','<div class="after" style="border-color:var(--warn);background:var(--warnbg)">This job link did not open. Ask the office to send it again.</div>');return}
+  if(S.src===code){return}                       /* same link opened again: carry on where you were */
+  if(S.job.trim())store.set(jobKey(S.job),JSON.stringify(Object.assign({},S,{seq,dseq})));
+  const tech=S.tech||store.get('in_tech');
+  const old=S.job.trim();
+  const sv=store.get(jobKey(o.j));let back=false;
+  if(sv){try{const x=JSON.parse(sv);if(x.src===code){store.set(KEY,sv);const l=load();if(l){S=l;back=true}}}catch(e){}}
+  if(!back){const n=jobToState(o,tech);S=Object.assign(fresh(tech),n);S.src=code;
+    S.step=S.tech.trim()?2:1;if(S.step===2){S.grp='';const g=groups();if(g.length)S.grp=g[0].id}}
+  if(!S.tech)S.tech=tech;
+  save();pending={};sheet=null;$('sheetwrap').innerHTML='';copied=false;manual='';moreOpen=false;render();window.scrollTo(0,0);
+  const msg=(back?'Back on ':'Job loaded: ')+(S.job||'job')+'.'+(old&&old.toLowerCase()!==S.job.trim().toLowerCase()?' Your note for '+old+' is saved on this phone.':'');
+  $('app').insertAdjacentHTML('afterbegin','<div class="after">'+esc(msg)+(S.step===1?' Add your name, then Next.':'')+'</div>')}
+addEventListener('hashchange',()=>{if(/^#j=/.test(location.hash))applyJobLink()});
+
 S=load()||fresh(store.get('in_tech'));
 if(!S.tech)S.tech=store.get('in_tech');
 render();
+applyJobLink();
 })();
 </script>
 <script>

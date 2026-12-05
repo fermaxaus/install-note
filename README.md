@@ -43,3 +43,7 @@ To make every phone drop its old copy straight away, change `CACHE = 'install-no
 | `sw.js` | Lets the app open with no signal |
 | `icons/` | App icons |
 | `qr.png` | QR code for the address above, ready to print |
+
+## Office job links
+
+Open `office.html` (https://fermaxaus.github.io/install-note/office.html), fill in the job, levels, numbering and common-area devices, press **Make link**, and send the link to the tech. The job is carried inside the link itself (after the `#`), so nothing is stored on a server. Opening it loads the job into the app; if the tech already has a different job on their phone, that note is kept and comes back when they open its link again.

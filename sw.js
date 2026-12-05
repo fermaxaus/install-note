@@ -2,7 +2,7 @@
    Opens instantly and works with no signal. When online, it fetches a fresh copy in the background,
    so a change to index.html shows up the next time the app is opened.
    Change CACHE when you want every phone to drop its old copy straight away. */
-const CACHE = 'install-note-v2';
+const CACHE = 'install-note-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

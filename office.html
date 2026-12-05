@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Install note - office job setup</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1513);--ink:light-dark(#10201c,#e8efec);--soft:light-dark(#4a5a55,#a9bab4);--line:light-dark(#cdd6d3,#2f3d39);--panel:light-dark(#f2f6f5,#151e1b);--ok:light-dark(#0f7a54,#3ccf91);--okfg:light-dark(#fff,#06231a);--okbg:light-dark(#e1f3ea,#123227);--warn:light-dark(#c62828,#ff6b61);--btn:light-dark(#10201c,#e8efec);--btnfg:light-dark(#fff,#0e1513)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px}
+.lead{color:var(--soft);margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px;min-height:46px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;padding:0}
+.chk label:has(input:checked){border-color:var(--ok);background:var(--okbg)}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;color:var(--soft);padding:2px 4px}td{padding:3px 4px}
+td input{min-height:40px;padding:6px 8px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;min-height:46px;font-weight:700}
+button.pri{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+button.x{min-height:40px;padding:4px 10px}
+.dev{display:grid;grid-template-columns:1.3fr .7fr 1.2fr .7fr auto;gap:8px;align-items:end}
+@media(max-width:560px){.dev{grid-template-columns:1fr 1fr}.dev>*:last-child{grid-column:1/-1}}
+ul{list-style:none;margin:10px 0 0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.sm{font-size:14px;color:var(--soft)}
+.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;min-height:90px;word-break:break-all}
+.err{color:var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>Job setup link</h1>
+<p class="lead">Fill this in, press Make link, and send the link to the tech. It opens the Install note app with the job already loaded. Nothing is saved on a server.</p>
+
+<div class="card">
+<label for="job">Job name / no.</label><input id="job" autocomplete="off">
+<label for="bld">Building name (only if more than one)</label><input id="bld" autocomplete="off" placeholder="Example: Tower A">
+<label>What is being installed?</label>
+<div class="chk" id="items"></div>
+</div>
+
+<div class="card" id="aptcard">
+<h2>Apartments</h2>
+<div class="row">
+<div><label for="ls">First level</label><input id="ls" type="number" min="1" max="99" value="1"></div>
+<div><label for="le">Last level</label><input id="le" type="number" min="1" max="99" value="1"></div>
+<div><label for="ap">Apartments per level</label><input id="ap" type="number" min="1" max="60" value="10"></div>
+<div><label for="num">Numbering</label><select id="num"><option value="level">By level (101, 102 ...)</option><option value="seq">In order (1, 2, 3 ...)</option></select></div>
+<div id="ssw"><label for="ss">Start number</label><input id="ss" type="number" min="1" max="9999" value="1"></div>
+</div>
+<p class="sm">Rows below fill in from the settings above. Change any row to match the building (a level with fewer apartments, say).</p>
+<table><thead><tr><th>Level</th><th>First apt no.</th><th>Last apt no.</th></tr></thead><tbody id="lvrows"></tbody></table>
+<p class="sm" id="aptsum"></p>
+</div>
+
+<div class="card" id="devcard">
+<h2>Common-area devices</h2>
+<div class="dev">
+<div><label for="dt">Device</label><select id="dt"></select></div>
+<div><label for="dl">Level</label><input id="dl" placeholder="G, 1, B1" maxlength="4"></div>
+<div><label for="dp">Place</label><select id="dp"></select></div>
+<div><label for="dq">Qty</label><input id="dq" type="number" min="1" max="99" value="1"></div>
+<button id="adddev" type="button">+ Add</button>
+</div>
+<div id="dpo" hidden><label for="dpt">Place name</label><input id="dpt" maxlength="40"></div>
+<ul id="devlist"></ul>
+</div>
+
+<div class="card">
+<button class="pri" id="make" type="button" style="width:100%">Make link</button>
+<p class="err" id="err"></p>
+<div id="outw" hidden>
+<label for="out">Link for the tech</label>
+<textarea id="out" class="out" readonly></textarea>
+<div class="row" style="margin-top:8px"><button id="copy" type="button">Copy link</button><button id="test" type="button">Open to test</button></div>
+<p class="sm" id="len"></p>
+</div>
+</div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const ITEMS=[['br','Bracket'],['mo','Monitor'],['ds','Door station'],['cr','Card reader'],['cc','Camera']];
+const DEVN={ds:'Door station',cr:'Card reader',cc:'Camera'};
+const PLACES=['Front door','Back door','Side entrance','Garage','Lift','Lobby','Stairs','General','Other'];
+let devs=[],rows=[],touched=false;
+$('items').innerHTML=ITEMS.map(([id,n])=>'<label><input type="checkbox" value="'+id+'"'+(id==='br'||id==='mo'?' checked':'')+'>'+n+'</label>').join('');
+$('dt').innerHTML=Object.keys(DEVN).map(k=>'<option value="'+k+'">'+DEVN[k]+'</option>').join('');
+$('dp').innerHTML=PLACES.map(p=>'<option>'+p+'</option>').join('');
+const num=(id,d,lo,hi)=>{let v=parseInt($(id).value,10);if(isNaN(v))v=d;return Math.max(lo,Math.min(hi,v))};
+const items=()=>[...document.querySelectorAll('#items input:checked')].map(x=>x.value);
+function gen(){const ls=num('ls',1,1,99);let le=num('le',ls,1,99);if(le<ls)le=ls;if(le-ls>59)le=ls+59;
+  const ap=num('ap',10,1,60),ss=num('ss',1,1,9999),seq=$('num').value==='seq';rows=[];
+  for(let l=ls;l<=le;l++){const i=l-ls,f=seq?ss+i*ap:1;rows.push([String(l),f,f+ap-1])}draw()}
+function draw(){
+  const apt=items().some(i=>i==='br'||i==='mo');$('aptcard').hidden=!apt;$('ssw').hidden=$('num').value!=='seq';
+  $('lvrows').innerHTML=rows.map((r,i)=>'<tr><td><input data-i="'+i+'" data-k="0" value="'+r[0]+'" maxlength="4" aria-label="Level"></td><td><input data-i="'+i+'" data-k="1" type="number" value="'+r[1]+'" aria-label="First"></td><td><input data-i="'+i+'" data-k="2" type="number" value="'+r[2]+'" aria-label="Last"></td></tr>').join('');
+  sum();
+  const dv=items().some(i=>DEVN[i]);$('devcard').hidden=!dv;
+  $('devlist').innerHTML=devs.map((d,i)=>'<li><span>'+esc(DEVN[d[0]])+' - Level '+esc(d[1])+' - '+esc(d[2])+(d[3]>1?' x'+d[3]:'')+'</span><button class="x" type="button" data-del="'+i+'" aria-label="Remove">Remove</button></li>').join('')}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sum(){const n=rows.reduce((a,r)=>a+Math.max(0,r[2]-r[1]+1),0);$('aptsum').textContent=rows.length+' level'+(rows.length>1?'s':'')+', '+n+' apartments'}
+/* link coding: same as the app */
+const b64u=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){const st=new CompressionStream('deflate-raw'),w=st.writable.getWriter();w.write(u);w.close();return 'z.'+b64u(new Uint8Array(await new Response(st.readable).arrayBuffer()))}
+  return 'p.'+b64u(u)}
+async function make(){
+  $('err').textContent='';const job=$('job').value.trim(),it=items();
+  if(!job){$('err').textContent='Write the job name or number.';return}
+  if(!it.length){$('err').textContent='Choose what is being installed.';return}
+  const apt=it.some(i=>i==='br'||i==='mo');
+  if(apt&&!rows.length){$('err').textContent='Add the apartment levels.';return}
+  const bad=apt&&rows.find(r=>!(r[2]>=r[1]));if(bad){$('err').textContent='Level '+bad[0]+': the last apartment number must not be lower than the first.';return}
+  const o={v:1,j:job,it};const b=$('bld').value.trim();if(b)o.b=b;
+  if(apt){o.ls=num('ls',1,1,99);o.le=num('le',o.ls,o.ls,99);o.ap=num('ap',10,1,60);o.n=$('num').value;o.ss=num('ss',1,1,9999);o.lv=rows.map(r=>[r[0],r[1],r[2]])}
+  const dv=devs.filter(d=>it.includes(d[0]));if(dv.length)o.dv=dv;
+  const base=new URL('./',location.href).href;
+  const link=base+'#j='+await enc(o);
+  $('out').value=link;$('outw').hidden=false;
+  const n=link.length;$('len').textContent=n+' characters'+(n>1800?'. This is long. Some messaging apps may cut it. Fewer devices or levels will shorten it.':'. Fine for a text message or email.');
+  $('copy').textContent='Copy link'}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.dataset.del!==undefined){devs.splice(+t.dataset.del,1);draw();return}
+  if(t.id==='adddev'){const lvl=$('dl').value.trim().toUpperCase();let p=$('dp').value;if(p==='Other')p=$('dpt').value.trim();
+    if(!lvl||!p){$('err').textContent='Add the level and the place for the device.';return}$('err').textContent='';
+    devs.push([$('dt').value,lvl,p,num('dq',1,1,99)]);$('dl').value='';$('dq').value=1;draw();return}
+  if(t.id==='make'){make();return}
+  if(t.id==='copy'){const v=$('out').value;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(x){try{$('out').select();ok=document.execCommand('copy')}catch(y){}}
+    t.textContent=ok?'Copied':'Press and hold the link to copy';return}
+  if(t.id==='test'){window.open($('out').value,'_blank');return}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.k!==undefined){const r=rows[+t.dataset.i],k=+t.dataset.k;r[k]=k===0?t.value:(parseInt(t.value,10)||0);sum();return}
+  if(['ls','le','ap','ss'].includes(t.id))gen()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='num')gen();
+  else if(t.closest&&t.closest('#items'))draw();
+  else if(t.id==='dp')$('dpo').hidden=t.value!=='Other'});
+gen();
+})();
+</script>
+</body>
+</html>
